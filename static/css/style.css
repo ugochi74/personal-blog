@@ -1892,3 +1892,75 @@ body:not(.admin-page) .no-articles a {
         overflow-y: auto;
     }
 }
+
+
+/* Private article preview */
+.admin-page .button-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 43px;
+    padding: 0 18px;
+    border: 1px solid #cbd7e6;
+    border-radius: 8px;
+    background: #edf3fa;
+    color: #244a76;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.admin-page .button-preview:hover {
+    background: #dfeaf6;
+}
+.preview-shell {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+.preview-notice {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 22px;
+    padding: 17px 20px;
+    border: 1px solid #d7e5f5;
+    border-radius: 12px;
+    background: #edf5ff;
+}
+.preview-notice strong {
+    color: #244a76;
+    font-size: 14px;
+}
+.preview-notice p {
+    margin-top: 4px;
+    color: #60758e;
+    font-size: 13px;
+}
+.preview-article {
+    max-width: none;
+}
+.preview-excerpt {
+    margin-top: 13px;
+    color: #64748b;
+    font-size: 17px;
+    line-height: 1.7;
+}
+.preview-draft-label {
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #fff3d9;
+    color: #8a5b12;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+.preview-page main {
+    max-width: 1100px;
+}
+@media (max-width: 600px) {
+    .preview-notice {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
