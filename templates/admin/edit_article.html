@@ -88,6 +88,10 @@
             </span>
         </label>
         <div class="editor-actions">
+            <button class="button button-preview" type="submit"
+                formaction="{{ url_for('preview_article') }}" formmethod="POST" formtarget="_blank">
+                Preview article ↗
+            </button>
             <button class="button button-primary" type="submit">Save changes</button>
             <a class="button button-quiet" href="{{ url_for('dashboard') }}">Cancel</a>
         </div>
