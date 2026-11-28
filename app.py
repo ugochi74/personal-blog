@@ -440,6 +440,32 @@ def download_backup():
     )
 
 
+
+# Preview an article without saving or publishing it
+@app.route("/admin/articles/preview", methods=["POST"])
+@login_required
+def preview_article():
+    title = request.form.get("title", "").strip() or "Untitled preview"
+    date = request.form.get("date", "").strip()
+    category = request.form.get("category", "").strip() or "General"
+    excerpt = request.form.get("excerpt", "").strip()
+    content = request.form.get("content", "").strip()
+
+    if not content:
+        flash("Add some article content before opening the preview.")
+        return redirect(request.referrer or url_for("dashboard"))
+
+    return render_template(
+        "admin/article_preview.html",
+        title=title,
+        date=date,
+        category=category,
+        excerpt=excerpt,
+        content=markdown.markdown(content, extensions=["fenced_code", "tables"]),
+        reading_time=estimate_reading_time(content)
+    )
+
+
 # Add a new article
 @app.route("/admin/articles/add", methods=["GET", "POST"])
 @login_required
