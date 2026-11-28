@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Preview: {{ title }} | My Personal Blog{% endblock %}
+{% block body_class %}admin-page preview-page{% endblock %}
+{% block meta_description %}Private preview of {{ title }}{% endblock %}
+
+{% block content %}
+<section class="preview-shell">
+    <div class="preview-notice" role="status">
+        <div>
+            <strong>Private article preview</strong>
+            <p>This is a preview only. Your article has not been saved or published.</p>
+        </div>
+        <button class="button button-quiet" type="button" onclick="window.close()">Close preview</button>
+    </div>
+
+    <article class="full-article preview-article">
+        <a href="#" onclick="window.close(); return false;">← Return to editor</a>
+        <p class="article-category">{{ category }}</p>
+        <h1>{{ title }}</h1>
+        {% if excerpt %}<p class="preview-excerpt">{{ excerpt }}</p>{% endif %}
+        <div class="article-meta-row">
+            <div class="article-meta-details">
+                {% if date %}<p class="article-date">Publication date: {{ date }}</p>{% endif %}
+                <span class="reading-time">{{ reading_time }} min read</span>
+            </div>
+            <span class="preview-draft-label">PREVIEW</span>
+        </div>
+        <div class="article-content">{{ content | safe }}</div>
+    </article>
+</section>
+{% endblock %}
