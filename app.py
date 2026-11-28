@@ -453,7 +453,7 @@ def preview_article():
 
     if not content:
         flash("Add some article content before opening the preview.")
-        return redirect(request.referrer or url_for("dashboard"))
+        return redirect(url_for("dashboard"))
 
     return render_template(
         "admin/article_preview.html",
