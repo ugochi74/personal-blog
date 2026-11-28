@@ -133,3 +133,8 @@ python -m unittest discover -s tests -v
 Article pages include a reading progress indicator and an automatically generated table of contents. The table of contents appears when an article contains at least three second- or third-level headings, links directly to each section, and highlights the section currently being read when browser intersection observation is supported. On wider screens it stays beside the article; on smaller screens it appears above the content. Articles with fewer than three section headings keep a clean, uncluttered layout.
 
 The reader interface is implemented in `static/js/article-reader.js` and styled in `static/css/style.css`.
+
+
+## Private article preview
+
+The administrator can preview a new or edited article in a separate browser tab before saving it. The preview renders Markdown, displays the title, category, summary, date, and estimated reading time, and clearly indicates that the content is not yet saved or published. The preview endpoint requires an authenticated administrator and a valid CSRF token. Previewing does not write to the article filesystem.
