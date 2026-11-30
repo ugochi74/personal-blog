@@ -17,3 +17,5 @@ venv/
 # Editor settings
 .vscode/
 .idea/
+# Local analytics database
+instance/
