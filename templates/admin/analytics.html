@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Blog Analytics | My Personal Blog{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block content %}
+<section class="analytics-page">
+    <div class="analytics-heading">
+        <p class="analytics-eyebrow">BLOG PERFORMANCE</p>
+        <h1>Analytics</h1>
+        <p class="analytics-subtitle">Understand how readers are engaging with your published articles.</p>
+    </div>
+
+    <div class="analytics-summary">
+        <div class="analytics-card">
+            <span>Total article views</span>
+            <strong>{{ total_views }}</strong>
+        </div>
+        <div class="analytics-card">
+            <span>Unique readers</span>
+            <strong>{{ unique_visitors }}</strong>
+        </div>
+        <div class="analytics-card">
+            <span>Views today</span>
+            <strong>{{ views_today }}</strong>
+        </div>
+    </div>
+
+    <section class="analytics-section">
+        <h2>Most-read articles</h2>
+        <p class="analytics-note">Ranked by recorded article views.</p>
+
+        {% if popular_articles %}
+            <table class="analytics-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Article</th>
+                        <th scope="col">Views</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in popular_articles %}
+                        <tr>
+                            <td><a href="{{ url_for('article', slug=item.slug) }}">{{ item.title }}</a></td>
+                            <td>{{ item.views }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="analytics-empty">
+                No article views have been recorded yet. Views will appear here as readers visit published articles.
+            </div>
+        {% endif %}
+    </section>
+
+    <a class="analytics-back-link" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+</section>
+{% endblock %}
