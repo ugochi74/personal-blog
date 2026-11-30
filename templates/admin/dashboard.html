@@ -35,6 +35,44 @@
         <div class="summary-card"><span class="summary-label">Featured</span><strong>{{ featured_count }}</strong><span class="summary-note">Highlighted on the homepage</span></div>
     </div>
 
+    <section class="analytics-section" aria-labelledby="analytics-heading">
+        <div class="dashboard-section-heading">
+            <div>
+                <p class="dashboard-eyebrow">READER INSIGHTS</p>
+                <h2 id="analytics-heading">Blog analytics</h2>
+                <p>Page views from published articles. Your own signed-in admin visits are excluded.</p>
+            </div>
+        </div>
+        <div class="analytics-summary">
+            <div class="summary-card">
+                <span class="summary-label">Total article views</span>
+                <strong>{{ analytics.total_views }}</strong>
+                <span class="summary-note">All recorded public article views</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Views in the last 30 days</span>
+                <strong>{{ analytics.recent_views }}</strong>
+                <span class="summary-note">Recent reader activity</span>
+            </div>
+        </div>
+        <div class="popular-articles">
+            <h3>Most-viewed articles</h3>
+            {% if analytics.popular_articles %}
+                <ol>
+                    {% for item in analytics.popular_articles %}
+                        <li>
+                            <a href="{{ url_for('article', slug=item.slug) }}" target="_blank" rel="noopener">{{ item.title }}</a>
+                            <span>{{ item.views }} view{% if item.views != 1 %}s{% endif %}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="analytics-empty">Your article rankings will appear here as readers visit published posts.</p>
+            {% endif %}
+        </div>
+        <p class="analytics-disclaimer">These are page-view counts, not unique visitors. Reloads and automated traffic may also be counted.</p>
+    </section>
+
     <div class="dashboard-section-heading">
         <div><h2>Your content</h2><p>Search, filter, sort, and manage your articles.</p></div>
         <span class="dashboard-total">Showing {{ result_count }} of {{ total_count }} item{% if total_count != 1 %}s{% endif %}</span>
