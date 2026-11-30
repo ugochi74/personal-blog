@@ -40,13 +40,20 @@ class BlogRouteTests(unittest.TestCase):
         self.articles_patch.start()
         self.pdf_patch.start()
         self.cover_patch.start()
-        app.config.update(TESTING=True, WTF_CSRF_ENABLED=True, SECRET_KEY="test-secret-key")
+        self.original_analytics_db_path = app.config.get("ANALYTICS_DB_PATH")
+        app.config.update(
+            TESTING=True,
+            WTF_CSRF_ENABLED=True,
+            SECRET_KEY="test-secret-key",
+            ANALYTICS_DB_PATH=str(Path(self.temp_dir.name) / "analytics.sqlite3")
+        )
         self.client = app.test_client()
 
     def tearDown(self):
         self.articles_patch.stop()
         self.pdf_patch.stop()
         self.cover_patch.stop()
+        app.config["ANALYTICS_DB_PATH"] = self.original_analytics_db_path
         self.temp_dir.cleanup()
 
     def test_homepage_only_lists_published_articles(self):
@@ -307,6 +314,41 @@ class BlogRouteTests(unittest.TestCase):
         self.assertFalse(cover_file.exists())
 
 
+
+
+    def test_public_article_views_are_recorded(self):
+        first_response = self.client.get("/article/published-test-article")
+        second_response = self.client.get("/article/published-test-article")
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(second_response.status_code, 200)
+
+        with self.client.session_transaction() as session:
+            session["admin_logged_in"] = True
+
+        dashboard = self.client.get("/admin/dashboard")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b"Total article views", dashboard.data)
+        self.assertIn(b"Views in the last 30 days", dashboard.data)
+        self.assertIn(b"Published Test Article", dashboard.data)
+        self.assertIn(b"2 views", dashboard.data)
+
+    def test_signed_in_admin_article_views_are_not_recorded(self):
+        with self.client.session_transaction() as session:
+            session["admin_logged_in"] = True
+
+        response = self.client.get("/article/published-test-article")
+        self.assertEqual(response.status_code, 200)
+
+        dashboard = self.client.get("/admin/dashboard")
+        self.assertIn(b"Total article views", dashboard.data)
+        self.assertIn(b">0</strong>", dashboard.data)
+        self.assertNotIn(b"2 views", dashboard.data)
+
+    def test_draft_article_views_are_not_recorded(self):
+        response = self.client.get("/article/private-draft-article")
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse((Path(self.temp_dir.name) / "analytics.sqlite3").exists())
 
 
 if __name__ == "__main__":
