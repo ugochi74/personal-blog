@@ -342,7 +342,7 @@ class BlogRouteTests(unittest.TestCase):
 
         dashboard = self.client.get("/admin/dashboard")
         self.assertIn(b"Total article views", dashboard.data)
-        self.assertIn(b">0</strong>", dashboard.data)
+        self.assertIn(b"<strong>0</strong>", dashboard.data)
         self.assertNotIn(b"2 views", dashboard.data)
 
     def test_draft_article_views_are_not_recorded(self):
