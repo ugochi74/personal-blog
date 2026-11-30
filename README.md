@@ -135,6 +135,23 @@ Article pages include a reading progress indicator and an automatically generate
 The reader interface is implemented in `static/js/article-reader.js` and styled in `static/css/style.css`.
 
 
+## Blog analytics
+
+The admin dashboard includes a privacy-conscious article analytics overview:
+
+- Total page views across published articles.
+- Page views recorded during the last 30 days.
+- A top-five ranking of the most-viewed published articles.
+- Visits made while the administrator is signed in are excluded.
+- Analytics use SQLite and are stored in `instance/blog_analytics.sqlite3`.
+
+The analytics database stores the article slug and UTC view timestamp only. It does not store visitor IP addresses, names, account identifiers, or browser fingerprints. Counts represent page requests rather than unique people; repeat visits and automated traffic may be included.
+
+The database is included in the administrator's downloadable ZIP backup when it exists. Keep backups private. On hosted deployments, use persistent storage for the `instance/` directory so analytics survive restarts and redeployments.
+
+No additional package is required because SQLite is included with Python.
+
+
 ## Private article preview
 
 The administrator can preview a new or edited article in a separate browser tab before saving it. The preview renders Markdown, displays the title, category, summary, date, and estimated reading time, and clearly indicates that the content is not yet saved or published. The preview endpoint requires an authenticated administrator and a valid CSRF token. Previewing does not write to the article filesystem.
