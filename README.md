@@ -138,3 +138,21 @@ The reader interface is implemented in `static/js/article-reader.js` and styled 
 ## Private article preview
 
 The administrator can preview a new or edited article in a separate browser tab before saving it. The preview renders Markdown, displays the title, category, summary, date, and estimated reading time, and clearly indicates that the content is not yet saved or published. The preview endpoint requires an authenticated administrator and a valid CSRF token. Previewing does not write to the article filesystem.
+
+
+## Blog analytics
+
+The administrator can open **View analytics** from the dashboard to review readership statistics:
+
+- Total recorded views across currently published articles.
+- Approximate unique readers, based on a random browser-session identifier.
+- Views recorded today.
+- A ranking of the most-read published articles.
+
+A browser session contributes at most one view per article per calendar day, so refreshing an article does not repeatedly increase its count. Visits made while signed in as the administrator are excluded. Analytics are stored in a local SQLite database at `instance/analytics.sqlite3`; configure persistent storage for the instance directory when deploying to a hosting provider. The analytics feature does not store visitor IP addresses.
+
+Run the automated tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
