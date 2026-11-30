@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from io import BytesIO
+import sqlite3
 from zipfile import ZIP_DEFLATED, ZipFile
 from datetime import datetime
 from email.utils import format_datetime
@@ -48,6 +49,7 @@ BOOK_PDF_DIR = Path(__file__).parent / "static" / "book_pdfs"
 BOOK_PDF_DIR.mkdir(parents=True, exist_ok=True)
 COVER_IMAGE_DIR = Path(__file__).parent / "static" / "uploads" / "covers"
 COVER_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+ANALYTICS_DB_PATH = Path(app.instance_path) / "analytics.sqlite3"
 MAX_COVER_IMAGE_SIZE = 5 * 1024 * 1024
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
@@ -98,6 +100,119 @@ def get_articles():
         article for article in get_all_articles()
         if article["published"]
     ]
+
+
+def get_analytics_connection():
+    """Open the private SQLite database used for article-view statistics."""
+    ANALYTICS_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(ANALYTICS_DB_PATH)
+    connection.row_factory = sqlite3.Row
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS article_views (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            article_slug TEXT NOT NULL,
+            visitor_id TEXT NOT NULL,
+            viewed_on TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(article_slug, visitor_id, viewed_on)
+        )
+        """
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_article_views_date ON article_views(viewed_on)"
+    )
+    connection.commit()
+    return connection
+
+
+def record_article_view(slug):
+    """Count at most one view per browser session, per article, per day."""
+    if session.get("admin_logged_in"):
+        return
+
+    visitor_id = session.get("analytics_visitor_id")
+    if not visitor_id:
+        visitor_id = str(uuid4())
+        session["analytics_visitor_id"] = visitor_id
+
+    viewed_on = datetime.now().date().isoformat()
+    connection = get_analytics_connection()
+
+    try:
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO article_views
+                (article_slug, visitor_id, viewed_on)
+            VALUES (?, ?, ?)
+            """,
+            (slug, visitor_id, viewed_on)
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def get_analytics_data():
+    """Return aggregate readership statistics for currently published articles."""
+    published_articles = get_articles()
+    article_titles = {
+        item["slug"]: item["title"] for item in published_articles
+    }
+    published_slugs = list(article_titles)
+    today = datetime.now().date().isoformat()
+
+    connection = get_analytics_connection()
+    try:
+        total_views = connection.execute(
+            "SELECT COUNT(*) FROM article_views WHERE article_slug IN ({})".format(
+                ",".join("?" for _ in published_slugs) or "NULL"
+            ),
+            published_slugs
+        ).fetchone()[0] if published_slugs else 0
+
+        unique_visitors = connection.execute(
+            "SELECT COUNT(DISTINCT visitor_id) FROM article_views WHERE article_slug IN ({})".format(
+                ",".join("?" for _ in published_slugs) or "NULL"
+            ),
+            published_slugs
+        ).fetchone()[0] if published_slugs else 0
+
+        views_today = connection.execute(
+            "SELECT COUNT(*) FROM article_views WHERE viewed_on = ? AND article_slug IN ({})".format(
+                ",".join("?" for _ in published_slugs) or "NULL"
+            ),
+            [today] + published_slugs
+        ).fetchone()[0] if published_slugs else 0
+
+        popular_rows = connection.execute(
+            """
+            SELECT article_slug, COUNT(*) AS view_count
+            FROM article_views
+            GROUP BY article_slug
+            ORDER BY view_count DESC, article_slug ASC
+            LIMIT 10
+            """
+        ).fetchall()
+    finally:
+        connection.close()
+
+    popular_articles = [
+        {
+            "slug": row["article_slug"],
+            "title": article_titles[row["article_slug"]],
+            "views": row["view_count"]
+        }
+        for row in popular_rows
+        if row["article_slug"] in article_titles
+    ]
+
+    return {
+        "total_views": total_views,
+        "unique_visitors": unique_visitors,
+        "views_today": views_today,
+        "popular_articles": popular_articles
+    }
 
 
 def estimate_reading_time(content):
@@ -248,6 +363,8 @@ def article(slug):
 
     if not post.metadata.get("published", True):
         abort(404)
+
+    record_article_view(slug)
 
     content = markdown.markdown(
         post.content,
@@ -400,6 +517,14 @@ def dashboard():
         sort_by=sort_by,
         result_count=len(articles)
     )
+
+
+@app.route("/admin/analytics")
+@login_required
+def analytics():
+    """Show private readership statistics to the administrator."""
+    analytics_data = get_analytics_data()
+    return render_template("admin/analytics.html", **analytics_data)
 
 
 # Download a complete backup of articles, book PDFs, and cover images
