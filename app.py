@@ -31,12 +31,17 @@ from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
 from pdf_generator import create_article_pdf
+from analytics import get_analytics_summary, record_page_view
 
 
 app = Flask(__name__)
 
 # Load application configuration
 app.config.from_object("config.Config")
+app.config.setdefault(
+    "ANALYTICS_DB_PATH",
+    str(Path(app.instance_path) / "blog_analytics.sqlite3")
+)
 
 # Protect every POST request against cross-site request forgery.
 csrf = CSRFProtect(app)
@@ -249,6 +254,10 @@ def article(slug):
     if not post.metadata.get("published", True):
         abort(404)
 
+    # Do not count visits made by the administrator while signed in.
+    if not session.get("admin_logged_in"):
+        record_page_view(app.config["ANALYTICS_DB_PATH"], slug)
+
     content = markdown.markdown(
         post.content,
         extensions=["fenced_code"]
@@ -385,6 +394,10 @@ def dashboard():
         articles.sort(key=lambda item: item["date"], reverse=True)
 
     categories = sorted({item["category"] for item in all_articles})
+    analytics = get_analytics_summary(
+        app.config["ANALYTICS_DB_PATH"],
+        get_articles()
+    )
 
     return render_template(
         "admin/dashboard.html",
@@ -398,7 +411,8 @@ def dashboard():
         selected_status=selected_status,
         selected_category=selected_category,
         sort_by=sort_by,
-        result_count=len(articles)
+        result_count=len(articles),
+        analytics=analytics
     )
 
 
@@ -422,10 +436,15 @@ def download_backup():
                 if image_file.is_file():
                     backup_zip.write(image_file, arcname=f"cover_images/{image_file.name}")
 
+        analytics_file = Path(app.config["ANALYTICS_DB_PATH"])
+        if analytics_file.is_file():
+            backup_zip.write(analytics_file, arcname="analytics/blog_analytics.sqlite3")
+
         backup_zip.writestr(
             "BACKUP-INFO.txt",
             "Personal Blog content backup\n"
-            "Contains article Markdown files (including drafts), attached book PDFs, and cover images.\n"
+            "Contains article Markdown files (including drafts), attached book PDFs, cover images, and analytics.\n"
+            "Analytics records page views without storing visitor IP addresses or identities.\n"
             "Keep this archive in a safe, private location.\n"
         )
 
